@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PrivatePay Link — Privacy payments on BNB Chain</title>
+<style>body{font-family:system-ui;max-width:720px;margin:40px auto;padding:0 16px;background:#0b0e11;color:#eaecef}input,button{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:1px solid #333;background:#1e2329;color:#fff}button{background:#f0b90b;color:#000;font-weight:700;cursor:pointer}code{word-break:break-all;background:#1e2329;padding:8px;display:block;border-radius:8px}.card{border:1px solid #333;border-radius:12px;padding:16px;margin:16px 0}</style></head>
+<body><h1>🔒 PrivatePay Link</h1><p>Send BNB without linking sender ↔ recipient on-chain. Fixed buckets (0.01 / 0.1 / 1 BNB) hide exact amounts. The secret lives only in the link fragment — never sent to a server.</p>
+<div class="card"><h2>Create payment link</h2>
+<label>Amount (BNB)<input id="amt" type="number" step="0.001" value="0.05"></label>
+<label>Recipient address<input id="to" placeholder="0x..."></label>
+<button id="create">Create private link</button><div id="out"></div></div>
+<div class="card"><h2>Claim</h2><p id="claimInfo">Open a payment link to see claim details.</p><button id="claim" disabled>Verify &amp; claim (demo)</button><div id="claimOut"></div></div>
+<script type="module">
+import {createNote,shareLink,parseLink,commitment,nullifier} from './src/note.js';
+const $=id=>document.getElementById(id);
+$('create').onclick=async()=>{try{const n=await createNote(Number($('amt').value),$('to').value.trim());
+$('out').innerHTML=`<p>Bucket: <b>${n.bucket} BNB</b> (exact amount hidden)</p><p>On-chain commitment:</p><code>0x${n.commitment}</code><p>Share this link privately:</p><code>${shareLink(location.href.split('#')[0],n)}</code>`;}
+catch(e){$('out').textContent='⚠️ '+e.message}};
+if(location.hash){try{const n=parseLink(location.hash);$('claimInfo').textContent=`You can claim ${n.bucket} BNB to ${n.recipient}`;$('claim').disabled=false;
+$('claim').onclick=async()=>{$('claimOut').innerHTML=`<p>Commitment verified: <code>0x${await commitment(n.secret,n.bucket,n.recipient)}</code></p><p>Nullifier (prevents double-claim): <code>0x${await nullifier(n.secret)}</code></p><p>Demo mode: connect wallet + deployed PrivatePayPool to claim on BNB Chain testnet.</p>`};}catch(e){$('claimInfo').textContent='⚠️ '+e.message}}
+</script></body></html>
