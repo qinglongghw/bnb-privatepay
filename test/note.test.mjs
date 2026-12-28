@@ -1,0 +1,14 @@
+import assert from 'node:assert';
+import {createNote,verifyClaim,shareLink,parseLink,bucketFor} from '../src/note.js';
+const R='0x1111111111111111111111111111111111111111';
+assert.equal(bucketFor(0.05),0.1); assert.equal(bucketFor(0.01),0.01); assert.throws(()=>bucketFor(2));
+const n=await createNote(0.05,R);
+assert.equal(n.bucket,0.1); assert.match(n.commitment,/^[0-9a-f]{64}$/);
+assert.equal(await verifyClaim(n,0.1,R),true);
+assert.equal(await verifyClaim(n,0.1,'0x2222222222222222222222222222222222222222'),false,'recipient bound');
+assert.equal(await verifyClaim(n,1,R),false,'bucket bound');
+const link=shareLink('https://example.com/app',n);
+const parsed=parseLink('#'+link.split('#')[1]);
+assert.equal(parsed.secret,n.secret); assert.equal(parsed.bucket,0.1);
+await assert.rejects(()=>createNote(0,R)); await assert.rejects(()=>createNote(0.1,'bad'));
+console.log('ALL TESTS PASSED');
